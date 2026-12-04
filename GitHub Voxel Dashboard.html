@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="no" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GitHub Voxel Dashboard</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        canvas: '#16161d',
+                        sidebar: '#131319',
+                        card: '#1f1f29',
+                        cardHover: '#262633',
+                        accentMint: '#a8e6cf',
+                        accentOrange: '#ffb74d',
+                        accentPink: '#f48fb1',
+                        accentBlue: '#29b6f6',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #cde3dc;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+        /* Tilpasset rullefelt */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #16161d;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2e2e3d;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3f3f52;
+        }
+        .voxel-canvas {
+            image-rendering: pixelated;
+        }
+    </style>
+</head>
+<body class="min-h-screen p-0 sm:p-4 md:p-6 flex items-center justify-center text-gray-200 selection:bg-accentMint selection:text-sidebar">
+
+    <!-- Hovedcontainer for Dashboard (matcher inspirasjonsbildets avrundede mørke ramme) -->
+    <div class="w-full max-w-[1440px] min-h-screen sm:min-h-[860px] bg-canvas sm:rounded-[32px] shadow-2xl flex flex-col lg:flex-row overflow-hidden border border-white/5">
+
+        <!-- VENSTRE KOLONNE: Navigasjon -->
+        <aside class="w-full lg:w-64 bg-sidebar border-b lg:border-b-0 lg:border-r border-white/5 p-4 lg:p-6 flex flex-row lg:flex-col justify-between items-center lg:items-stretch shrink-0 z-20">
+            <div class="flex flex-row lg:flex-col items-center lg:items-stretch gap-2 lg:gap-8 w-full">
+                <!-- Logo / GitHub Merke -->
+                <div class="flex items-center gap-3 px-2 py-1">
+                    <div class="w-9 h-9 rounded-xl bg-accentMint/15 border border-accentMint/30 flex items-center justify-center text-accentMint">
+                        <i data-lucide="github" class="w-5 h-5"></i>
+                    </div>
+                    <div class="hidden sm:block">
+                        <span class="font-bold text-white tracking-tight text-base block leading-none">GitVoxel</span>
+                        <span class="text-[11px] text-gray-400 font-mono">v2.4.0-studio</span>
+                    </div>
+                </div>
+
+                <!-- Navigasjonsmeny -->
+                <nav class="flex flex-row lg:flex-col gap-1.5 overflow-x-auto w-full py-1 lg:py-0" id="mainNav">
+                    <button onclick="switchTab('dashboard', this)" class="nav-btn active flex items-center gap-3 px-4 py-3 rounded-2xl bg-accentMint text-sidebar font-semibold text-sm transition-all whitespace-nowrap">
+                        <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                        <span>Dashboard</span>
+                    </button>
+                    <button onclick="switchTab('repositories', this)" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-2xl text-gray-400 hover:text-white hover:bg-white/5 font-medium text-sm transition-all whitespace-nowrap">
+                        <i data-lucide="folder-git-2" class="w-4 h-4"></i>
+                        <span>Repositories</span>
+                    </button>
+                    <button onclick="switchTab('activity', this)" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-2xl text-gray-400 hover:text-white hover:bg-white/5 font-medium text-sm transition-all whitespace-nowrap">
+                        <i data-lucide="activity" class="w-4 h-4"></i>
+                        <span>Aktivitet</span>
+                    </button>
+                    <button onclick="switchTab('voxel-studio', this)" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-2xl text-gray-400 hover:text-white hover:bg-white/5 font-medium text-sm transition-all whitespace-nowrap">
+                        <i data-lucide="box" class="w-4 h-4"></i>
+                        <span>Voxel Avatar</span>
+                    </button>
+                    <button onclick="switchTab('readme-builder', this)" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-2xl text-gray-400 hover:text-white hover:bg-white/5 font-medium text-sm transition-all whitespace-nowrap">
+                        <i data-lucide="file-code-2" class="w-4 h-4"></i>
+                        <span>README Mal</span>
+                    </button>
+                </nav>
+            </div>
+
+            <!-- Bunn-knapp i sidemeny -->
+            <div class="hidden lg:flex flex-col gap-2 pt-6 border-t border-white/5">
+                <button onclick="copyReadmeMarkdown()" class="flex items-center gap-3 px-4 py-3 rounded-2xl text-gray-400 hover:text-accentMint hover:bg-white/5 font-medium text-sm transition-all">
+                    <i data-lucide="copy" class="w-4 h-4"></i>
+                    <span>Kopier Profil-MD</span>
+                </button>
+                <div class="px-4 py-2 text-[11px] text-gray-500 flex items-center justify-between">
+                    <span>Status: Tilkoblet</span>
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MIDTRE KOLONNE: Hovedinnhold og Instrumenter -->
+        <main class="flex-1 p-5 sm:p-7 lg:p-8 overflow-y-auto flex flex-col gap-6">
+            
+            <!-- Søkefelt & Hurtigvalg -->
+            <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+                <div class="relative flex-1">
+                    <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-4 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="repoSearch" oninput="filterRepos()" placeholder="Søk i repositories, commits eller språk (f.eks. Rust, TypeScript, Voxel)..." 
+                        class="w-full bg-card text-sm text-white placeholder-gray-400 pl-11 pr-4 py-3.5 rounded-2xl border border-white/5 focus:outline-none focus:border-accentMint/50 transition-colors">
+                </div>
+                <div class="flex items-center gap-2">
+                    <select id="timeframeSelect" onchange="updateChartData()" class="bg-card text-xs text-gray-300 px-4 py-3.5 rounded-2xl border border-white/5 focus:outline-none focus:border-accentMint/50 cursor-pointer">
+                        <option value="year">Siste 12 mnd</option>
+                        <option value="quarter">Siste kvartal</option>
+                        <option value="month">Siste 30 dager</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- 4 KPI / Instrument-kort (matcher de 4 øverste kortene i malen) -->
+            <div class="grid grid-cols-2 xl:grid-cols-4 gap-4">
+                <!-- Kort 1: Commits -->
+                <div class="bg-card hover:bg-cardHover transition-colors p-5 rounded-3xl border border-white/5 flex flex-col items-center justify-center text-center group">
+                    <div class="w-10 h-10 rounded-2xl bg-accentOrange/15 text-accentOrange flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+                        <i data-lucide="flame" class="w-5 h-5"></i>
+                    </div>
+                    <span class="text-2xl font-bold text-white tracking-tight" id="statCommits">1 482</span>
+                    <span class="text-xs text-gray-400 mt-1">Commits i år</span>
+                </div>
+
+                <!-- Kort 2: Repositories -->
+                <div class="bg-card hover:bg-cardHover transition-colors p-5 rounded-3xl border border-white/5 flex flex-col items-center justify-center text-center group">
+                    <div class="w-10 h-10 rounded-2xl bg-accentMint/15 text-accentMint flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+                        <i data-lucide="git-branch" class="w-5 h-5"></i>
+                    </div>
+                    <span class="text-2xl font-bold text-white tracking-tight" id="statRepos">48</span>
+                    <span class="text-xs text-gray-400 mt-1">Offentlige Repos</span>
+                </div>
+
+                <!-- Kort 3: Pull Requests -->
+                <div class="bg-card hover:bg-cardHover transition-colors p-5 rounded-3xl border border-white/5 flex flex-col items-center justify-center text-center group">
+                    <div class="w-10 h-10 rounded-2xl bg-accentPink/15 text-accentPink flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+                        <i data-lucide="git-pull-request" class="w-5 h-5"></i>
+                    </div>
+                    <span class="text-2xl font-bold text-white tracking-tight" id="statPRs">194</span>
+                    <span class="text-xs text-gray-400 mt-1">Pull Requests</span>
+                </div>
+
+                <!-- Kort 4: Stars -->
+                <div class="bg-card hover:bg-cardHover transition-colors p-5 rounded-3xl border border-white/5 flex flex-col items-center justify-center text-center group">
+                    <div class="w-10 h-10 rounded-2xl bg-accentBlue/15 text-accentBlue flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+                        <i data-lucide="star" class="w-5 h-5"></i>
+                    </div>
+                    <span class="text-2xl font-bold text-white tracking-tight" id="statStars">864</span>
+                    <span class="text-xs text-gray-400 mt-1">GitHub Stjerner</span>
+                </div>
+            </div>
+
+            <!-- HOVEDGRAF: Contribution Overview (matcher den store linjegrafen i midten) -->
+            <div id="section-dashboard" class="bg-card p-6 rounded-3xl border border-white/5 flex flex-col gap-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-base font-semibold text-white">Bidragsoversikt (Contributions)</h2>
+                        <p class="text-xs text-gray-400">Daglig kodeaktivitet, commits og code reviews gjennom året</p>
+                    </div>
+                    <div class="flex items-center gap-4 text-xs">
+                        <span class="flex items-center gap-1.5 text-accentMint">
+                            <span class="w-2.5 h-2.5 rounded-full bg-accentMint"></span> Commits
+                        </span>
+                        <span class="text-gray-400 font-mono" id="peakBadge">Topp: 42 commits/dag</span>
+                    </div>
+                </div>
+
+                <!-- Responsiv SVG / Canvas Linjegraf -->
+                <div class="relative w-full h-56 mt-2">
+                    <canvas id="contributionChart" class="w-full h-full block"></canvas>
+                </div>
+            </div>
+
+            <!-- NEDRE RAD: 3 Instrument-kort med stolpediagrammer (matcher de 3 nederste kortene i malen) -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <!-- Instrument 1: Kodefrekvens (Oransje) -->
+                <div class="bg-card p-5 rounded-3xl border border-white/5 flex flex-col justify-between">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-sm font-semibold text-white">Kodefrekvens</h3>
+                        <span class="text-[11px] font-mono text-accentOrange bg-accentOrange/10 px-2 py-0.5 rounded-lg">+18%</span>
+                    </div>
+                    <div class="flex items-end justify-between h-28 gap-2 px-1" id="bars-orange"></div>
+                    <div class="flex justify-between text-[10px] text-gray-400 mt-3 px-1 font-mono">
+                        <span>M</span><span>T</span><span>O</span><span>T</span><span>F</span><span>L</span><span>S</span>
+                    </div>
+                </div>
+
+                <!-- Instrument 2: PR & Review (Rosa) -->
+                <div class="bg-card p-5 rounded-3xl border border-white/5 flex flex-col justify-between">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-sm font-semibold text-white">PR & Reviews</h3>
+                        <span class="text-[11px] font-mono text-accentPink bg-accentPink/10 px-2 py-0.5 rounded-lg">96% merged</span>
+                    </div>
+                    <div class="flex items-end justify-between h-28 gap-2 px-1" id="bars-pink"></div>
+                    <div class="flex justify-between text-[10px] text-gray-400 mt-3 px-1 font-mono">
+                        <span>M</span><span>T</span><span>O</span><span>T</span><span>F</span><span>L</span><span>S</span>
+                    </div>
+                </div>
+
+                <!-- Instrument 3: Språkfordeling / Uptime (Blå) -->
+                <div class="bg-card p-5 rounded-3xl border border-white/5 flex flex-col justify-between">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-sm font-semibold text-white">CI/CD Bygg</h3>
+                        <span class="text-[11px] font-mono text-accentBlue bg-accentBlue/10 px-2 py-0.5 rounded-lg">99.4% OK</span>
+                    </div>
+                    <div class="flex items-end justify-between h-28 gap-2 px-1" id="bars-blue"></div>
+                    <div class="flex justify-between text-[10px] text-gray-400 mt-3 px-1 font-mono">
+                        <span>M</span><span>T</span><span>O</span><span>T</span><span>F</span><span>L</span><span>S</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- EKSTRA INSTRUMENT-MALER: Voxel Studio & Markdown Generator (vises ved fanevalg eller under) -->
+            <div id="dynamicToolPanel" class="bg-card p-6 rounded-3xl border border-white/5 hidden">
+                <!-- Fylles dynamisk basert på valgt fane -->
+            </div>
+
+        </main>
+
+        <!-- HØYRE KOLONNE: Profil med Voxel-bilde, Nøkkeltall & Pinned Repos -->
+        <aside class="w-full lg:w-80 xl:w-96 bg-sidebar border-t lg:border-t-0 lg:border-l border-white/5 p-6 lg:p-7 flex flex-col justify-between gap-6 shrink-0">
+            
+            <!-- Profilseksjon med Voxel-avatar -->
+            <div class="flex flex-col items-center text-center">
+                <div class="relative group">
+                    <!-- Glød rundt avataren -->
+                    <div class="absolute -inset-1 rounded-full bg-gradient-to-tr from-accentOrange via-accentMint to-accentBlue opacity-60 blur-sm group-hover:opacity-90 transition-opacity"></div>
+                    
+                    <!-- Voxel Avatar Canvas (3D-isometrisk / Voxel-portrett) -->
+                    <div class="relative w-28 h-28 rounded-full overflow-hidden bg-[#1e1e2a] border-2 border-accentMint/40 shadow-xl flex items-center justify-center">
+                        <canvas id="voxelAvatarCanvas" width="160" height="160" class="w-full h-full object-cover cursor-pointer" title="Klikk for å rotere / oppdatere voxel-stil" onclick="cycleVoxelStyle()"></canvas>
+                    </div>
+
+                    <!-- Liten Voxel-badge -->
+                    <button onclick="cycleVoxelStyle()" title="Bytt Voxel-modus" class="absolute bottom-0 right-0 bg-accentMint text-sidebar p-1.5 rounded-full shadow-lg hover:scale-110 transition-transform">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+
+                <h1 class="text-xl font-bold text-white mt-4 tracking-tight" id="profileName">NordicDev</h1>
+                <p class="text-xs text-accentMint font-medium mt-0.5 cursor-pointer hover:underline" onclick="openProfileEditor()">Rediger GitHub-profildetaljer</p>
+                <p class="text-xs text-gray-400 mt-2 max-w-[240px] leading-relaxed" id="profileBio">Fullstack-utvikler & Voxel-entusiast. Bygger åpne verktøy i TypeScript, Rust og WebGL.</p>
+
+                <!-- 3-delt Nøkkelinfo-boks (matcher Weight / Height / Blood Type i malen) -->
+                <div class="w-full bg-card rounded-2xl p-3.5 mt-5 border border-white/5 grid grid-cols-3 divide-x divide-white/10">
+                    <div class="px-2">
+                        <span class="text-[11px] text-gray-400 block">Følgere</span>
+                        <span class="text-sm font-bold text-white mt-0.5 block" id="statFollowers">342</span>
+                    </div>
+                    <div class="px-2">
+                        <span class="text-[11px] text-gray-400 block">Følger</span>
+                        <span class="text-sm font-bold text-white mt-0.5 block" id="statFollowing">128</span>
+                    </div>
+                    <div class="px-2">
+                        <span class="text-[11px] text-gray-400 block">Topp Språk</span>
+                        <span class="text-sm font-bold text-accentMint mt-0.5 block" id="statLang">TS / Rust</span>
+                    </div>
+                </div>
+
+                <!-- Last opp eget bilde for Voxel-konvertering -->
+                <div class="w-full mt-3 flex items-center justify-center gap-2">
+                    <label class="cursor-pointer text-[11px] text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded-xl transition-colors flex items-center gap-1.5">
+                        <i data-lucide="image-plus" class="w-3.5 h-3.5 text-accentMint"></i>
+                        <span>Last opp bilde til Voxel</span>
+                        <input type="file" accept="image/*" class="hidden" onchange="handleAvatarUpload(event)">
+                    </label>
+                    <button onclick="resetToDefaultPortrait()" class="text-[11px] text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 px-2.5 py-1.5 rounded-xl transition-colors" title="Tilbakestill portrett">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Pinned Repositories / Planlagte Releases (matcher "Scheduled" listen nederst til høyre) -->
+            <div class="flex flex-col gap-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-semibold text-white">Festede Repositories</h2>
+                    <span class="text-[11px] text-gray-400 font-mono">Pinned (3)</span>
+                </div>
+
+                <div id="pinnedReposList" class="flex flex-col gap-2.5">
+                    <!-- Repo 1 -->
+                    <div class="bg-card hover:bg-cardHover transition-colors p-3.5 rounded-2xl border border-white/5 flex items-center justify-between group cursor-pointer" onclick="selectRepo('voxel-avatar-engine')">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-accentOrange"></span>
+                                <h3 class="text-xs font-semibold text-white group-hover:text-accentMint transition-colors">voxel-avatar-engine</h3>
+                            </div>
+                            <p class="text-[11px] text-gray-400 mt-1">TypeScript • ★ 412 • Oppdatert i dag</p>
+                        </div>
+                        <i data-lucide="more-horizontal" class="w-4 h-4 text-gray-500 group-hover:text-white"></i>
+                    </div>
+
+                    <!-- Repo 2 -->
+                    <div class="bg-card hover:bg-cardHover transition-colors p-3.5 rounded-2xl border border-white/5 flex items-center justify-between group cursor-pointer" onclick="selectRepo('github-instrument-kit')">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-accentMint"></span>
+                                <h3 class="text-xs font-semibold text-white group-hover:text-accentMint transition-colors">github-instrument-kit</h3>
+                            </div>
+                            <p class="text-[11px] text-gray-400 mt-1">Rust / WASM • ★ 289 • v1.8.2</p>
+                        </div>
+                        <i data-lucide="more-horizontal" class="w-4 h-4 text-gray-500 group-hover:text-white"></i>
+                    </div>
+
+                    <!-- Repo 3 -->
+                    <div class="bg-card hover:bg-cardHover transition-colors p-3.5 rounded-2xl border border-white/5 flex items-center justify-between group cursor-pointer" onclick="selectRepo('nordic-ui-dark')">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-accentBlue"></span>
+                                <h3 class="text-xs font-semibold text-white group-hover:text-accentMint transition-colors">nordic-ui-dark</h3>
+                            </div>
+                            <p class="text-[11px] text-gray-400 mt-1">Tailwind / CSS • ★ 163 • MIT</p>
+                        </div>
+                        <i data-lucide="more-horizontal" class="w-4 h-4 text-gray-500 group-hover:text-white"></i>
+                    </div>
+                </div>
+            </div>
+
+        </aside>
+    </div>
+
+    <!-- Modal for redigering av profildetaljer (ingen alert/confirm!) -->
+    <div id="profileModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-card border border-white/10 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-bold text-white">Rediger GitHub-profil & Voxel-mal</h3>
+                <button onclick="closeProfileEditor()" class="text-gray-400 hover:text-white p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="space-y-3 text-xs">
+                <div>
+                    <label class="text-gray-400 block mb-1">GitHub Brukernavn</label>
+                    <input type="text" id="inputUsername" value="NordicDev" class="w-full bg-sidebar border border-white/10 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-accentMint">
+                </div>
+                <div>
+                    <label class="text-gray-400 block mb-1">Bio / Beskrivelse</label>
+                    <textarea id="inputBio" rows="2" class="w-full bg-sidebar border border-white/10 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-accentMint">Fullstack-utvikler & Voxel-entusiast. Bygger åpne verktøy i TypeScript, Rust og WebGL.</textarea>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    <div>
+                        <label class="text-gray-400 block mb-1">Følgere</label>
+                        <input type="number" id="inputFollowers" value="342" class="w-full bg-sidebar border border-white/10 rounded-xl px-3 py-2 text-white">
+                    </div>
+                    <div>
+                        <label class="text-gray-400 block mb-1">Følger</label>
+                        <input type="number" id="inputFollowing" value="128" class="w-full bg-sidebar border border-white/10 rounded-xl px-3 py-2 text-white">
+                    </div>
+                    <div>
+                        <label class="text-gray-400 block mb-1">Topp Språk</label>
+                        <input type="text" id="inputLang" value="TS / Rust" class="w-full bg-sidebar border border-white/10 rounded-xl px-3 py-2 text-white">
+                    </div>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 mt-6">
+                <button onclick="closeProfileEditor()" class="px-4 py-2 rounded-xl text-xs text-gray-400 hover:text-white bg-white/5">Avbryt</button>
+                <button onclick="saveProfileDetails()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-accentMint text-sidebar hover:opacity-90">Lagre endringer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast-melding (erstatter alert) -->
+    <div id="toastBox" class="fixed bottom-5 right-5 bg-card border border-accentMint/40 text-white px-4 py-3 rounded-2xl shadow-2xl text-xs flex items-center gap-2.5 translate-y-20 opacity-0 transition-all duration-300 z-50">
+        <i data-lucide="check-circle-2" class="w-4 h-4 text-accentMint"></i>
+        <span id="toastText">Kopiert til utklippstavlen!</span>
+    </div>
+
+    <script>
+        // Initialiser Lucide-ikoner
+        lucide.createIcons();
+
+        // --- 1. VOXEL AVATAR MOTOR (Tegner 3D-isometrisk Voxel-portrett inspirert av bildet ditt) ---
+        let voxelStyleIndex = 0;
+        const voxelStyles = ['3D Voxel Portrett', 'Isometrisk Kube', 'Retro Pixel-Voxel'];
+        let customUploadedImage = null;
+
+        function drawVoxelPortrait() {
+            const canvas = document.getElementById('voxelAvatarCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+
+            ctx.clearRect(0, 0, w, h);
+
+            // Bakgrunn med subtil gradient som matcher dashbordet
+            const bgGrad = ctx.createLinearGradient(0, 0, w, h);
+            bgGrad.addColorStop(0, '#232332');
+            bgGrad.addColorStop(1, '#14141c');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, w, h);
+
+            // Hvis brukeren har lastet opp eget bilde, voxelerer vi det dynamisk
+            if (customUploadedImage) {
+                renderImageAsVoxels(ctx, customUploadedImage, w, h, voxelStyleIndex);
+                return;
+            }
+
+            // Standard Voxel-portrett basert på referansebildet (lys hud, kort lyst/grålig hår, hvit t-skjorte med emblem, oransje/brun/hvit stripete fleecejakke)
+            // 16x16 rutenett for karakteren
+            const grid = [
+                "................",
+                ".....HHHHHH.....",
+                "....HHHHHHHH....",
+                "...HHSSSSSSHH...",
+                "...HSSSSSSSSS...",
+                "...HSBBSSBBSH...",
+                "...HSSSSSSSSS...",
+                "...HSSSSNSSSS...",
+                "....SSMMMMSS....",
+                ".....SSSSSS.....",
+                "..OOOWWWWWWWOO..",
+                ".OBOOWWMWWWWOOB.",
+                ".OOWWWWWWWWWWOO.",
+                "BOOOOWWWWWWWOOOB",
+                "OOBOOWWWWWWWOOBO",
+                "BOOOOWWWWWWWOOOB"
+            ];
+
+            const palette = {
+                'H': '#9c8c7a', // Kort lyst/askeblondt hår
+                'S': '#e2a98f', // Hudtone
+                'B': '#3a3532', // Øyne / bryn / mørke striper
+                'N': '#cf8a70', // Nese-skygge
+                'M': '#8a5a50', // Munn / skjeggstubb / emblem
+                'W': '#f0f2f5', // Hvit t-skjorte
+                'O': '#e86a24', // Oransje fleece-stripe
+            };
+
+            const cols = 16;
+            const rows = 16;
+            const voxelSize = w / cols;
+
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const ch = grid[r][c];
+                    if (ch === '.') continue;
+
+                    const baseColor = palette[ch] || '#ffffff';
+                    const x = c * voxelSize;
+                    const y = r * voxelSize + 6;
+
+                    drawSingleVoxel(ctx, x, y, voxelSize, baseColor, voxelStyleIndex);
+                }
+            }
+        }
+
+        function drawSingleVoxel(ctx, x, y, size, hexColor, styleMode) {
+            // Hovedflate
+            ctx.fillStyle = hexColor;
+            ctx.fillRect(x, y, size, size);
+
+            if (styleMode === 0 || styleMode === 1) {
+                // 3D Voxel-fasade (lys topp/venstre kant, mørkere høyre/bunn skygge)
+                const bevel = Math.max(1.5, size * 0.22);
+                
+                // Topp highlight
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                ctx.lineTo(x + size, y);
+                ctx.lineTo(x + size - bevel, y + bevel);
+                ctx.lineTo(x + bevel, y + bevel);
+                ctx.closePath();
+                ctx.fill();
+
+                // Høyre skygge
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+                ctx.beginPath();
+                ctx.moveTo(x + size, y);
+                ctx.lineTo(x + size, y + size);
+                ctx.lineTo(x + size - bevel, y + size - bevel);
+                ctx.lineTo(x + size - bevel, y + bevel);
+                ctx.closePath();
+                ctx.fill();
+
+                // Bunn skygge
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+                ctx.beginPath();
+                ctx.moveTo(x, y + size);
+                ctx.lineTo(x + size, y + size);
+                ctx.lineTo(x + size - bevel, y + size - bevel);
+                ctx.lineTo(x + bevel, y + size - bevel);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            if (styleMode === 1) {
+                // Ekstra rutenett-linje for tydelig kube-effekt
+                ctx.strokeStyle = 'rgba(15, 15, 22, 0.45)';
+                ctx.lineWidth = 0.8;
+                ctx.strokeRect(x, y, size, size);
+            }
+        }
+
+        function renderImageAsVoxels(ctx, img, w, h, styleMode) {
+            const gridSize = styleMode === 2 ? 24 : 18;
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = gridSize;
+            tempCanvas.height = gridSize;
+            const tCtx = tempCanvas.getContext('2d');
+
+            // Beskjær kvadratisk fra midten av opplastet bilde
+            const minSide = Math.min(img.width, img.height);
+            const sx = (img.width - minSide) / 2;
+            const sy = (img.height - minSide) / 2;
+            tCtx.drawImage(img, sx, sy, minSide, minSide, 0, 0, gridSize, gridSize);
+
+            const imgData = tCtx.getImageData(0, 0, gridSize, gridSize).data;
+            const cellSize = w / gridSize;
+
+            for (let y = 0; y < gridSize; y++) {
+                for (let x = 0; x < gridSize; x++) {
+                    const idx = (y * gridSize + x) * 4;
+                    const r = imgData[idx];
+                    const g = imgData[idx + 1];
+                    const b = imgData[idx + 2];
+                    const color = `rgb(${r},${g},${b})`;
+                    drawSingleVoxel(ctx, x * cellSize, y * cellSize, cellSize, color, styleMode);
+                }
+            }
+        }
+
+        function cycleVoxelStyle() {
+            voxelStyleIndex = (voxelStyleIndex + 1) % voxelStyles.length;
+            drawVoxelPortrait();
+            showToast(`Voxel-stil: ${voxelStyles[voxelStyleIndex]}`);
+        }
+
+        function handleAvatarUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    customUploadedImage = img;
+                    drawVoxelPortrait();
+                    showToast('Bilde konvertert til Voxel-avatar!');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function resetToDefaultPortrait() {
+            customUploadedImage = null;
+            voxelStyleIndex = 0;
+            drawVoxelPortrait();
+            showToast('Tilbakestilt til standard Voxel-portrett');
+        }
+
+        // --- 2. HOVEDGRAF (Canvas med myk mint-grønn linje og gradient) ---
+        const datasets = {
+            year: {
+                labels: ['Jan', 'Feb', 'Mar', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Des'],
+                values: [22, 19, 68, 41, 46, 84, 72, 76, 69, 44, 38, 59],
+                peak: 'Topp: 84 commits/uke'
+            },
+            quarter: {
+                labels: ['Uke 1', 'Uke 2', 'Uke 3', 'Uke 4', 'Uke 5', 'Uke 6', 'Uke 7', 'Uke 8', 'Uke 9', 'Uke 10', 'Uke 11', 'Uke 12'],
+                values: [45, 52, 48, 70, 65, 88, 79, 62, 74, 81, 69, 92],
+                peak: 'Topp: 92 commits/uke'
+            },
+            month: {
+                labels: ['1', '4', '7', '10', '13', '16', '19', '22', '25', '28', '30'],
+                values: [12, 18, 15, 28, 22, 34, 29, 31, 24, 39, 35],
+                peak: 'Topp: 39 commits/dag'
+            }
+        };
+
+        function drawContributionChart() {
+            const canvas = document.getElementById('contributionChart');
+            if (!canvas) return;
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.parentElement.getBoundingClientRect();
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+
+            const width = rect.width;
+            const height = rect.height;
+            const padLeft = 36;
+            const padRight = 16;
+            const padTop = 16;
+            const padBottom = 28;
+
+            const timeframe = document.getElementById('timeframeSelect').value;
+            const data = datasets[timeframe];
+            document.getElementById('peakBadge').textContent = data.peak;
+
+            ctx.clearRect(0, 0, width, height);
+
+            // Horisontale hjelpelinjer og Y-akse etiketter
+            const ySteps = [0, 25, 50, 75, 100];
+            ctx.font = '11px Inter, sans-serif';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+
+            ySteps.forEach(val => {
+                const y = padTop + (height - padTop - padBottom) * (1 - val / 100);
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(padLeft, y);
+                ctx.lineTo(width - padRight, y);
+                ctx.stroke();
+
+                ctx.fillStyle = '#6b7280';
+                ctx.fillText(val, padLeft - 10, y);
+            });
+
+            // Beregn punkter
+            const points = data.values.map((val, idx) => {
+                const x = padLeft + (width - padLeft - padRight) * (idx / (data.values.length - 1));
+                const y = padTop + (height - padTop - padBottom) * (1 - val / 100);
+                return { x, y, val, label: data.labels[idx] };
+            });
+
+            // Fyllgradient under linjen (matcher inspirasjonsbildet)
+            const areaGrad = ctx.createLinearGradient(0, padTop, 0, height - padBottom);
+            areaGrad.addColorStop(0, 'rgba(168, 230, 207, 0.32)');
+            areaGrad.addColorStop(1, 'rgba(168, 230, 207, 0.0)');
+
+            ctx.beginPath();
+            ctx.moveTo(points[0].x, height - padBottom);
+            points.forEach(p => ctx.lineTo(p.x, p.y));
+            ctx.lineTo(points[points.length - 1].x, height - padBottom);
+            ctx.closePath();
+            ctx.fillStyle = areaGrad;
+            ctx.fill();
+
+            // Hovedlinje
+            ctx.beginPath();
+            ctx.moveTo(points[0].x, points[0].y);
+            for (let i = 1; i < points.length; i++) {
+                ctx.lineTo(points[i].x, points[i].y);
+            }
+            ctx.strokeStyle = '#a8e6cf';
+            ctx.lineWidth = 2.5;
+            ctx.lineJoin = 'round';
+            ctx.stroke();
+
+            // X-akse etiketter og datapunkter
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            points.forEach(p => {
+                ctx.fillStyle = '#6b7280';
+                ctx.fillText(p.label, p.x, height - padBottom + 10);
+
+                // Lite punkt på toppen
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+                ctx.fillStyle = '#1f1f29';
+                ctx.fill();
+                ctx.strokeStyle = '#a8e6cf';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+            });
+        }
+
+        function updateChartData() {
+            drawContributionChart();
+        }
+
+        // --- 3. STOLPEDIAGRAMMER FOR NEDRE INSTRUMENTER ---
+        function renderMiniBars() {
+            const configs = [
+                { id: 'bars-orange', color: 'bg-accentOrange', values: [65, 88, 52, 35, 38, 58, 72] },
+                { id: 'bars-pink', color: 'bg-accentPink', values: [55, 82, 78, 60, 62, 58, 70] },
+                { id: 'bars-blue', color: 'bg-accentBlue', values: [60, 85, 68, 32, 34, 82, 76] }
+            ];
+
+            configs.forEach(cfg => {
+                const container = document.getElementById(cfg.id);
+                if (!container) return;
+                container.innerHTML = cfg.values.map((val, idx) => `
+                    <div class="flex-1 h-full flex items-end justify-center group">
+                        <div style="height: ${val}%" 
+                             class="w-2.5 sm:w-3 rounded-full ${cfg.color} ${val < 45 ? 'opacity-45' : 'opacity-95'} group-hover:opacity-100 group-hover:scale-y-105 transition-all duration-300"
+                             title="Aktivitet: ${val}%"></div>
+                    </div>
+                `).join('');
+            });
+        }
+
+        // --- 4. FANENAVIGASJON & INSTRUMENT-MALER (README GENERATOR / REPO LISTE) ---
+        const repoData = [
+            { name: 'voxel-avatar-engine', lang: 'TypeScript', stars: 412, forks: 48, desc: 'Sanntids 3D/isometrisk voxel-generator for GitHub-profiler og spill.' },
+            { name: 'github-instrument-kit', lang: 'Rust', stars: 289, forks: 31, desc: 'Rask CLI og WebAssembly-dashboard for Git-telemetri og metrics.' },
+            { name: 'nordic-ui-dark', lang: 'CSS / Tailwind', stars: 163, forks: 19, desc: 'Minimalistisk mørkt designsystem med mint-aksenter.' },
+            { name: 'webgl-shader-lab', lang: 'GLSL / JS', stars: 94, forks: 12, desc: 'Eksperimentelle raymarching- og voxel-shadere for nettleseren.' }
+        ];
+
+        function switchTab(tabName, btnEl) {
+            // Oppdater aktiv knapp
+            document.querySelectorAll('.nav-btn').forEach(b => {
+                b.classList.remove('bg-accentMint', 'text-sidebar', 'font-semibold');
+                b.classList.add('text-gray-400', 'hover:text-white', 'hover:bg-white/5', 'font-medium');
+            });
+            if (btnEl) {
+                btnEl.classList.remove('text-gray-400', 'hover:text-white', 'hover:bg-white/5', 'font-medium');
+                btnEl.classList.add('bg-accentMint', 'text-sidebar', 'font-semibold');
+            }
+
+            const panel = document.getElementById('dynamicToolPanel');
+            if (tabName === 'dashboard') {
+                panel.classList.add('hidden');
+                return;
+            }
+
+            panel.classList.remove('hidden');
+
+            if (tabName === 'repositories') {
+                panel.innerHTML = `
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-base font-bold text-white">Alle Repositories (${repoData.length})</h3>
+                        <span class="text-xs text-accentMint font-mono">Sortert etter stjerner</span>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        ${repoData.map(r => `
+                            <div class="bg-sidebar p-4 rounded-2xl border border-white/5 hover:border-accentMint/40 transition-colors">
+                                <div class="flex items-center justify-between">
+                                    <span class="font-semibold text-sm text-white">${r.name}</span>
+                                    <span class="text-xs text-accentOrange font-mono">★ ${r.stars}</span>
+                                </div>
+                                <p class="text-xs text-gray-400 mt-1.5">${r.desc}</p>
+                                <div class="flex items-center gap-4 mt-3 text-[11px] text-gray-500 font-mono">
+                                    <span>● ${r.lang}</span>
+                                    <span>⑂ ${r.forks} forks</span>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            } else if (tabName === 'readme-builder') {
+                const username = document.getElementById('profileName').textContent;
+                const bio = document.getElementById('profileBio').textContent;
+                const mdTemplate = `# Hei, jeg er ${username} 👋\n\n> ${bio}\n\n### 📊 GitHub Instrumenter\n- 🔥 **Commits i år:** 1 482\n- 📦 **Offentlige Repos:** 48\n- ⭐ **Totalt stjerner:** 864\n- 🛠️ **Hovedstack:** TypeScript, Rust, Tailwind CSS, WebGL\n\n\`\`\`text\n[Voxel Profile Badge: Aktivert | Stil: ${voxelStyles[voxelStyleIndex]}]\n\`\`\``;
+
+                panel.innerHTML = `
+                    <div class="flex items-center justify-between mb-3">
+                        <div>
+                            <h3 class="text-base font-bold text-white">GitHub Profil README.md Mal</h3>
+                            <p class="text-xs text-gray-400">Klar til å limes inn i ditt spesielle GitHub-profilrepository (${username}/${username})</p>
+                        </div>
+                        <button onclick="copyReadmeMarkdown()" class="px-3.5 py-2 rounded-xl bg-accentMint text-sidebar font-semibold text-xs hover:opacity-90 transition-opacity">
+                            Kopier Markdown
+                        </button>
+                    </div>
+                    <textarea id="readmeOutput" readonly rows="9" class="w-full bg-sidebar text-accentMint font-mono text-xs p-4 rounded-2xl border border-white/10 focus:outline-none">${mdTemplate}</textarea>
+                `;
+            } else if (tabName === 'voxel-studio') {
+                panel.innerHTML = `
+                    <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <div>
+                            <h3 class="text-base font-bold text-white">Voxel Avatar Instrument</h3>
+                            <p class="text-xs text-gray-400 mt-1">Tilpass oppløsning og 3D-skyggelegging på profilbildet ditt i høyre kolonne.</p>
+                            <div class="flex flex-wrap gap-2 mt-4">
+                                <button onclick="voxelStyleIndex=0; drawVoxelPortrait(); showToast('3D Voxel Portrett aktivert')" class="px-3 py-2 rounded-xl bg-sidebar hover:bg-white/10 text-xs text-white border border-white/10">3D Bevel Voxel</button>
+                                <button onclick="voxelStyleIndex=1; drawVoxelPortrait(); showToast('Isometrisk Kube aktivert')" class="px-3 py-2 rounded-xl bg-sidebar hover:bg-white/10 text-xs text-white border border-white/10">Kube-rutenett</button>
+                                <button onclick="voxelStyleIndex=2; drawVoxelPortrait(); showToast('Retro Pixel aktivert')" class="px-3 py-2 rounded-xl bg-sidebar hover:bg-white/10 text-xs text-white border border-white/10">Flat Pixel</button>
+                                <button onclick="downloadVoxelAvatar()" class="px-3 py-2 rounded-xl bg-accentMint text-sidebar font-semibold text-xs">Last ned PNG</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                panel.innerHTML = `
+                    <h3 class="text-base font-bold text-white mb-2">Siste Git-hendelser (Live Logg)</h3>
+                    <div class="space-y-2 text-xs font-mono text-gray-300">
+                        <div class="bg-sidebar p-3 rounded-xl border border-white/5 flex justify-between">
+                            <span><span class="text-accentMint">feat(voxel):</span> la til 3D-skyggelegging på profil-canvas</span>
+                            <span class="text-gray-500">for 14 min siden</span>
+                        </div>
+                        <div class="bg-sidebar p-3 rounded-xl border border-white/5 flex justify-between">
+                            <span><span class="text-accentOrange">perf(charts):</span> optimaliserte SVG/Canvas rendering for mobil</span>
+                            <span class="text-gray-500">for 2 timer siden</span>
+                        </div>
+                        <div class="bg-sidebar p-3 rounded-xl border border-white/5 flex justify-between">
+                            <span><span class="text-accentBlue">docs(readme):</span> oppdaterte instrument-maler for GitHub</span>
+                            <span class="text-gray-500">i går</span>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        function filterRepos() {
+            const query = document.getElementById('repoSearch').value.toLowerCase();
+            if (!query) return;
+            switchTab('repositories', null);
+            const filtered = repoData.filter(r => 
+                r.name.toLowerCase().includes(query) || 
+                r.lang.toLowerCase().includes(query) || 
+                r.desc.toLowerCase().includes(query)
+            );
+            const panel = document.getElementById('dynamicToolPanel');
+            panel.innerHTML = `
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-sm font-bold text-white">Søkeresultater for "${query}" (${filtered.length})</h3>
+                    <button onclick="document.getElementById('repoSearch').value=''; switchTab('dashboard', document.querySelector('.nav-btn'))" class="text-xs text-accentMint hover:underline">Nullstill søk</button>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    ${filtered.length ? filtered.map(r => `
+                        <div class="bg-sidebar p-4 rounded-2xl border border-white/5">
+                            <div class="flex justify-between"><span class="font-semibold text-white text-sm">${r.name}</span><span class="text-xs text-accentOrange">★ ${r.stars}</span></div>
+                            <p class="text-xs text-gray-400 mt-1">${r.desc}</p>
+                        </div>
+                    `).join('') : '<p class="text-xs text-gray-400">Ingen treff funnet.</p>'}
+                </div>
+            `;
+        }
+
+        function selectRepo(repoName) {
+            showToast(`Åpnet telemetri for ${repoName}`);
+        }
+
+        function downloadVoxelAvatar() {
+            const canvas = document.getElementById('voxelAvatarCanvas');
+            const link = document.createElement('a');
+            link.download = 'github-voxel-avatar.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            showToast('Voxel-avatar lastet ned som PNG!');
+        }
+
+        function copyReadmeMarkdown() {
+            const username = document.getElementById('profileName').textContent;
+            const bio = document.getElementById('profileBio').textContent;
+            const text = `# Hei, jeg er ${username} 👋\n\n> ${bio}\n\n- 🔥 Commits i år: 1 482\n- 📦 Offentlige Repos: 48\n- ⭐ GitHub Stjerner: 864`;
+            
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast('GitHub README-mal kopiert!');
+        }
+
+        // --- 5. PROFILMODAL & TOAST ---
+        function openProfileEditor() {
+            const modal = document.getElementById('profileModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeProfileEditor() {
+            const modal = document.getElementById('profileModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveProfileDetails() {
+            document.getElementById('profileName').textContent = document.getElementById('inputUsername').value || 'NordicDev';
+            document.getElementById('profileBio').textContent = document.getElementById('inputBio').value;
+            document.getElementById('statFollowers').textContent = document.getElementById('inputFollowers').value;
+            document.getElementById('statFollowing').textContent = document.getElementById('inputFollowing').value;
+            document.getElementById('statLang').textContent = document.getElementById('inputLang').value;
+            closeProfileEditor();
+            showToast('Profildetaljer oppdatert!');
+        }
+
+        function showToast(msg) {
+            const box = document.getElementById('toastBox');
+            document.getElementById('toastText').textContent = msg;
+            box.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                box.classList.add('translate-y-20', 'opacity-0');
+            }, 2800);
+        }
+
+        // Oppstart ved sidelasting og endring av vindusstørrelse
+        window.addEventListener('load', () => {
+            drawVoxelPortrait();
+            drawContributionChart();
+            renderMiniBars();
+        });
+        window.addEventListener('resize', drawContributionChart);
+    </script>
+</body>
+</html>
